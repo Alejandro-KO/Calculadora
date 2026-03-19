@@ -1,121 +1,233 @@
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const Calculadora3DApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class Calculadora3DApp extends StatelessWidget {
+  const Calculadora3DApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      debugShowCheckedModeBanner: false,
+      title: 'Calculadora Galactics3D',
+      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.blue),
+      home: const Calculadora3D(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class Calculadora3D extends StatefulWidget {
+  const Calculadora3D({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<Calculadora3D> createState() => _Calculadora3DState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _Calculadora3DState extends State<Calculadora3D> {
+  final gramosCtrl = TextEditingController();
+  final precioKgCtrl = TextEditingController();
+  final horasImpCtrl = TextEditingController();
+  final minImpCtrl = TextEditingController();
+  final horasManoCtrl = TextEditingController();
+  final minManoCtrl = TextEditingController();
+  final tarifaManoCtrl = TextEditingController();
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  // CONFIGURACIÓN (valores fijos)
+  static const double costoKwh = 2.0;
+  static const double tarifaMaquina = 8.0;
+
+  final Map<String, double> consumoImpresoras = {"A1": 0.1, "P1S": 0.2};
+
+  String impresoraSeleccionada = "A1";
+
+  @override
+  void dispose() {
+    gramosCtrl.dispose();
+    precioKgCtrl.dispose();
+    horasImpCtrl.dispose();
+    minImpCtrl.dispose();
+    horasManoCtrl.dispose();
+    minManoCtrl.dispose();
+    tarifaManoCtrl.dispose();
+    super.dispose();
+  }
+
+  void calcularPrecio() {
+    double gramos = double.tryParse(gramosCtrl.text) ?? 0;
+    double precioKg = double.tryParse(precioKgCtrl.text) ?? 0;
+    double horasImp = double.tryParse(horasImpCtrl.text) ?? 0;
+    double minImp = double.tryParse(minImpCtrl.text) ?? 0;
+    double horasMano = double.tryParse(horasManoCtrl.text) ?? 0;
+    double minMano = double.tryParse(minManoCtrl.text) ?? 0;
+    double tarifaMano = double.tryParse(tarifaManoCtrl.text) ?? 0;
+
+    if (gramos <= 0 || precioKg <= 0) return;
+
+    double tiempoImpTotal = horasImp + (minImp / 60);
+    double tiempoManoTotal = horasMano + (minMano / 60);
+
+    double costoMaterial = (gramos / 1000) * precioKg;
+    double costoMaquina = tiempoImpTotal * tarifaMaquina;
+    double costoMano = tiempoManoTotal * tarifaMano;
+
+    double consumoHora = consumoImpresoras[impresoraSeleccionada] ?? 0.1;
+    double consumoTotal = tiempoImpTotal * consumoHora;
+    double costoLuz = consumoTotal * costoKwh;
+
+    double subtotal = costoMaterial + costoMaquina + costoMano + costoLuz;
+
+    double costoBase = subtotal * 1.10; // desgaste
+    double precioFinal = costoBase * 1.30; // margen
+
+    // mínimo de cobro
+    if (precioFinal < 50) precioFinal = 50;
+
+    _mostrarResultado(
+      precioFinal,
+      costoMaterial,
+      costoLuz,
+      costoMaquina,
+      costoMano,
+    );
+  }
+
+  void _mostrarResultado(
+    double resultado,
+    double costoMaterial,
+    double costoLuz,
+    double costoMaquina,
+    double costoMano,
+  ) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        title: const Text("Presupuesto Estimado"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("Material: \$${costoMaterial.toStringAsFixed(2)}"),
+            Text("Luz: \$${costoLuz.toStringAsFixed(2)}"),
+            Text("Máquina: \$${costoMaquina.toStringAsFixed(2)}"),
+            Text("Mano de obra: \$${costoMano.toStringAsFixed(2)}"),
+            const Divider(),
+            Text(
+              "TOTAL: \$${resultado.toStringAsFixed(2)} MXN",
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.green,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("Entendido"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget campo(String label, TextEditingController ctrl, IconData icono) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: TextField(
+        controller: ctrl,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: Icon(icono),
+          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: Colors.grey.shade50,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text("Cotizador Galactics3D"),
+        centerTitle: true,
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            const Text(
+              "Material",
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            campo("Gramos", gramosCtrl, Icons.scale),
+            campo("Precio por kg", precioKgCtrl, Icons.payments),
+
+            const SizedBox(height: 10),
+
+            DropdownButtonFormField<String>(
+              initialValue: impresoraSeleccionada,
+              decoration: const InputDecoration(
+                labelText: "Impresora",
+                border: OutlineInputBorder(),
+              ),
+              items: consumoImpresoras.keys.map((imp) {
+                return DropdownMenuItem(value: imp, child: Text(imp));
+              }).toList(),
+              onChanged: (value) {
+                setState(() {
+                  impresoraSeleccionada = value!;
+                });
+              },
+            ),
+
+            const SizedBox(height: 10),
+
+            const Text(
+              "Tiempo de impresión",
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Row(
+              children: [
+                Expanded(child: campo("Horas", horasImpCtrl, Icons.timer)),
+                const SizedBox(width: 10),
+                Expanded(child: campo("Minutos", minImpCtrl, Icons.more_time)),
+              ],
+            ),
+
+            const SizedBox(height: 10),
+
+            const Text(
+              "Mano de obra",
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Row(
+              children: [
+                Expanded(child: campo("Horas", horasManoCtrl, Icons.person)),
+                const SizedBox(width: 10),
+                Expanded(child: campo("Minutos", minManoCtrl, Icons.more_time)),
+              ],
+            ),
+            campo("Tarifa por hora", tarifaManoCtrl, Icons.work),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton.icon(
+              onPressed: calcularPrecio,
+              icon: const Icon(Icons.calculate),
+              label: const Text("CALCULAR"),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 15),
+              ),
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }
